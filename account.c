@@ -11,7 +11,7 @@
 int Connection(compte *Account) 
 {
     FILE *fichier;
-    char ligne[MAX_LENGTH_ACC];
+    char ligne[MAX_LENGTH_ACC * 2 + 1];
     char username[MAX_LENGTH_ACC];
     char password[MAX_LENGTH_ACC];
 
@@ -21,7 +21,7 @@ int Connection(compte *Account)
         printf("!! Error occurred while opening the file !!");
         exit(EXIT_FAILURE);
     }
-    while (fgets(ligne, MAX_LENGTH_ACC*2+1, fichier) != NULL) 
+    while (fgets(ligne, sizeof(ligne), fichier) != NULL)
     {
         char gcc[MAX_LENGTH_ACC];
         int j=0,i = 0;

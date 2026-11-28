@@ -7,6 +7,7 @@
 #include "Level2.h"
 #include "Affichage.h"
 #include "Message.h"
+#include "Network.h"
 
 int count_message(char Filename[])
 {
@@ -14,6 +15,8 @@ int count_message(char Filename[])
     int nmbr=1;
     char ligne[sizeof(lettre)+10];
     fichier=fopen(Filename,"r");
+    if (!fichier)
+        return nmbr;
     while (fgets(ligne, sizeof(lettre)+10, fichier) != NULL) 
     {
         nmbr++;
@@ -64,7 +67,7 @@ void deleteMessage(compte Account,int rep){
             }
         }while(secure_subject!=0);
         
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF)
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         { 
             message.nmbre=a;
             if (strcmp(subject,message.sujet)!=0){
@@ -74,34 +77,17 @@ void deleteMessage(compte Account,int rep){
         }
         break;
     case 3:
-        
-        do{
-            printf("Enter the username of the other user you want to delete the conversation with: ");
-            fgetc(stdin);
-            fgets(destinataire,MAX_LENGTH_LOGIN,stdin);
-            strtok(destinataire,"\n");
-            existe=existe_login(destinataire);
-            if(existe==0){
-                printf(ANSI_COLOR_RED " !! The other user does not exist !!\n\n");
-                printf(ANSI_COLOR_RESET);
-                do{
-                MENU_SORTIR();
-                scanf("%d",&rep);
-                }while(rep!=1 && rep!=2);
-                fgetc(stdin);
-                END_PAGE();
-                if(rep==2){
-                    rep=100;
-                    break;}
-            }
-            
-        }while(existe==0);
-        if(rep==100)
+        fgetc(stdin);
+        printf("Enter the other username: ");
+        if (!fgets(destinataire, sizeof(destinataire), stdin)) {
+            rep = 100;
             break;
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF)
+        }
+        destinataire[strcspn(destinataire, "\n")] = '\0';
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         {
             message.nmbre=a;
-            if (strcmp(destinataire,message.destinataire)!=0 ||strcmp(message.source,destinataire)!=0){ 
+            if (strcmp(destinataire,message.destinataire)!=0 && strcmp(message.source,destinataire)!=0){
                 fprintf(temp, MESSAGE_FORMAT_OUT, message.source, message.destinataire, message.sujet, message.content,message.month,message.day,message.hour,message.min, message.nmbre);
                 a=message.nmbre+1;
             }
@@ -119,7 +105,7 @@ void deleteMessage(compte Account,int rep){
             }
         }while(existe<n);
         
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF)
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         {
             message.nmbre=a;
             if (message.nmbre!=n){ 
@@ -132,7 +118,7 @@ void deleteMessage(compte Account,int rep){
         }
         break;
     case 5: //INBOX
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         {
             message.nmbre=a;
             if(strcmp(Account.login,message.destinataire)!=0){
@@ -145,7 +131,7 @@ void deleteMessage(compte Account,int rep){
         }
         break;
     case 6://OUTBOX
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         {
             message.nmbre=a;
             if(strcmp(Account.login,message.source)!=0){
@@ -177,7 +163,7 @@ void deleteMessage(compte Account,int rep){
                 printf(ANSI_COLOR_RESET);
             }
         }while( ((m==4 || m==6 ||m==9 || m==11)&&(j<1 || j>30) )||((m==2) && (j<1 || j>28)) || j<1 || j>31);
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) != EOF)  
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, message.source, message.destinataire, message.sujet, message.content,&message.month,&message.day,&message.hour,&message.min, &message.nmbre) == 9)
         {
             message.nmbre=a;
             if(m!=message.month || j!=message.day){
@@ -202,7 +188,7 @@ void deleteMessage(compte Account,int rep){
     }
 }
 
-void AFFICHE_MESSAGE(int  champ1,int champ6,int champ7,int champ8,int champ9,char champ2[],char champ3[],char champ4[],char champ5[]){
+void AFFICHE_MESSAGE(long champ1,int champ6,int champ7,int champ8,int champ9,char champ2[],char champ3[],char champ4[],char champ5[]){
     printf("Message: %ld\n",champ1);
     printf("%s\t", champ2);
     printf("----> %s\n", champ3);
@@ -219,6 +205,10 @@ void viewbox(int rep,char Filename[],char login[]){
     int secure_subject,existe;
 
     inBOX=fopen(Filename, "r");
+    if (!inBOX) {
+        puts("Could not open your mailbox.");
+        return;
+    }
     inMessage.nmbre=0;
 
     switch (rep)
@@ -241,7 +231,7 @@ void viewbox(int rep,char Filename[],char login[]){
             }
         }while(secure_subject!=0);
         printf("\nHere are all the messages on the subject of %s: \n\n",subject);
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             if(strcmp(subject,inMessage.sujet)==0){
                 AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
@@ -249,28 +239,12 @@ void viewbox(int rep,char Filename[],char login[]){
         }
     break;
     case 3:
-        do{
-            printf("Enter the username of the other user you want to view the conversation with: ");
-            fgets(subject,MAX_LENGTH_LOGIN,stdin);
-            strtok(subject,"\n");
-            existe=existe_login(subject);
-            if(existe==0){
-                printf(ANSI_COLOR_RED " !! The other user does not exist !!\n");
-                printf(ANSI_COLOR_RESET);
-                do{
-                MENU_SORTIR();
-                scanf("%d",&rep);
-                }while(rep!=1 && rep!=2);
-                fgetc(stdin);
-                END_PAGE();
-                if(rep==2){
-                    break;}
-            }
-        }while(existe==0);
-        if(rep==2)
+        printf("Enter the other username: ");
+        if (!fgets(subject, sizeof(subject), stdin))
             break;
+        subject[strcspn(subject, "\n")] = '\0';
         printf("\nHere are all the messages with %s:\n\n",subject);
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             if(strcmp(subject,inMessage.destinataire)==0 || strcmp(subject,inMessage.source)==0){
                 AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
@@ -279,7 +253,7 @@ void viewbox(int rep,char Filename[],char login[]){
     break;
     case 4://INBOX
         printf("\nHere are all the messages from your INBOX:\n\n");
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             if(strcmp(login,inMessage.destinataire)==0){
                 AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
@@ -288,7 +262,7 @@ void viewbox(int rep,char Filename[],char login[]){
     break;
     case 5://OUTBOX
         printf("\nHere are all the messages from your OUTBOX:\n\n");
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             if(strcmp(login,inMessage.source)==0){
                 AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
@@ -316,7 +290,7 @@ void viewbox(int rep,char Filename[],char login[]){
             }
         }while( ((m==4 || m==6 ||m==9 || m==11)&&(j<1 || j>30) )||((m==2) && (j<1 || j>28)) || j<1 || j>31);
         printf("\nHere are all the messages from the date: %d/%d \n\n",m,j);
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             if(m==inMessage.month && j==inMessage.day){
                 AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
@@ -325,7 +299,7 @@ void viewbox(int rep,char Filename[],char login[]){
     break;
     default :
         printf("\n Here are your messages :\n\n");
-        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) != EOF) 
+        while (fscanf(inBOX, MESSAGE_FORMAT_IN, inMessage.source, inMessage.destinataire, inMessage.sujet, inMessage.content,&inMessage.month,&inMessage.day,&inMessage.hour,&inMessage.min, &inMessage.nmbre) == 9)
         {
             AFFICHE_MESSAGE(inMessage.nmbre,inMessage.month,inMessage.day,inMessage.hour,inMessage.min,inMessage.source,inMessage.destinataire,inMessage.sujet,inMessage.content);
         }
@@ -333,108 +307,120 @@ void viewbox(int rep,char Filename[],char login[]){
     if(rep!=2){
     printf(ANSI_COLOR_YELLOW "you have %ld total messages",inMessage.nmbre);
     printf(ANSI_COLOR_RESET);
-    fclose(inBOX);
     }
+    fclose(inBOX);
 }
 
-void sendMessage(char login[],char Filename[]) {
-    lettre newMessage;
-    char Filename1[MAX_LENGTH_FILENAME];
-    FILE *Receiver, *Sender;
-    int existe,secure_subject,secure_content;
-    int rep=1;
-    // Copy recipient login
-    strcpy(newMessage.source,login);
+void stamp_message(lettre *message)
+{
+    time_t now = time(NULL);
+    struct tm *date = localtime(&now);
+    message->month = date->tm_mon + 1;
+    message->day = date->tm_mday;
+    message->hour = date->tm_hour;
+    message->min = date->tm_min;
+}
 
-    // Get source (out) login
-    do{
-        printf("Enter your recipient: ");
-        fgets(newMessage.destinataire,MAX_LENGTH_LOGIN,stdin);
-        strtok(newMessage.destinataire,"\n");
-        existe=existe_login(newMessage.destinataire);
-        if(existe==0){
-            printf(ANSI_COLOR_RED "!! The recipient does not exist !!\n");
-            printf(ANSI_COLOR_RESET);
-            do{
-            MENU_SORTIR();
-            scanf("%d",&rep);
-            }while(rep!=1 && rep!=2);
-            fgetc(stdin);
-            END_PAGE();
-            if(rep==2){
-                break;}
-            }
-    }while(existe==0);
+int append_message(char filename[], lettre *message)
+{
+    message->nmbre = count_message(filename);
+    FILE *mailbox = fopen(filename, "a");
+    if (!mailbox)
+        return 0;
 
-    if(rep!=2){// Get subject
-        do{
-            printf("Enter the subject: ");
-            fgets(newMessage.sujet,MAX_LENGTH_SUBJECT,stdin);
-            strtok(newMessage.sujet,"\n");
-            secure_subject=secure_login(newMessage.sujet);
-            if (secure_subject==1){
-                    printf(ANSI_COLOR_RED "\n !! The subject must have at least 4 characters !!\n");
-                    printf(ANSI_COLOR_RESET);
-                }else if(secure_subject==2){
-                    printf(ANSI_COLOR_RED "\n !! The subject must not contain special characters !!\n");
-                    printf(ANSI_COLOR_RESET);
-                }else if(secure_subject==3){
-                    printf(ANSI_COLOR_RED "\n !! The subject must not contain spaces !!\n");
-                    printf(ANSI_COLOR_RESET);
-                }
-            }while(secure_subject!=0);
-        // Get message content
-        do{
-            printf("Enter the content: ");
-            fgets(newMessage.content, MAX_LENGTH_CONTENT, stdin);
-            strtok(newMessage.content,"\n");
-            secure_content=secure_CONTENT(newMessage.content);
-            if(secure_content==0){
-                printf(ANSI_COLOR_RED " !! The content of the message must not contain ':' !!\n");
-                printf(ANSI_COLOR_RESET);
-            }
-        }while(secure_content==0);
-        
-        //Get the time 
-        time_t currentTime;
-        struct tm *localTime;
-        currentTime= time(NULL);
-        localTime =localtime(&currentTime);
+    int written = fprintf(mailbox, MESSAGE_FORMAT_OUT,
+                          message->source, message->destinataire,
+                          message->sujet, message->content, message->month,
+                          message->day, message->hour, message->min, message->nmbre);
+    return fclose(mailbox) == 0 && written > 0;
+}
 
-        newMessage.month=(localTime->tm_mon)+1;
-        newMessage.day=localTime->tm_mday;
-        newMessage.hour=localTime->tm_hour;
-        newMessage.min=localTime->tm_min;
+static int prompt_message_field(const char *prompt, char *field, int capacity)
+{
+    printf("%s", prompt);
+    fflush(stdout);
+    if (!fgets(field, capacity, stdin))
+        return 0;
 
-        create_Filename(Filename1,newMessage.destinataire);
+    char *newline = strchr(field, '\n');
+    if (newline) {
+        *newline = '\0';
+        return 1;
+    }
 
-        //Count how many lines the file has
-        newMessage.nmbre=count_message(Filename1);
+    int ch = getchar();
+    if (ch == '\n' || ch == EOF)
+        return 1;
+    while ((ch = getchar()) != '\n' && ch != EOF) {}
+    puts("That field is too long. Please start the message again.");
+    return 0;
+}
 
-        // Open the recipient's in file in append mode
-        Receiver= fopen(Filename1, "a");
-        if (Receiver == NULL) {
-            printf("Error opening in file");
-            exit(EXIT_FAILURE);
-        }
+void sendMessage(char login[], char Filename[])
+{
+    lettre message = {0};
+    char address[MAX_LENGTH_LOGIN + 16];
+    strcpy(message.source, login);
 
-        // Write the message to the recipient's in file
-        fprintf(Receiver, MESSAGE_FORMAT_OUT, newMessage.source, newMessage.destinataire, newMessage.sujet, newMessage.content,newMessage.month, newMessage.day,newMessage.hour,newMessage.min, newMessage.nmbre);
+    if (!prompt_message_field("Enter your recipient username: ",
+                              address, sizeof(address)))
+        return;
 
-        fclose(Receiver);
-        if(strcmp(newMessage.destinataire,newMessage.source)!=0){
-            //Count how many lines the file has
-            newMessage.nmbre=count_message(Filename);
+    char *ip = strchr(address, '@');
+    if (ip)
+        *ip++ = '\0';
 
-            // Open the recipient's in file in append mode
-            Sender= fopen(Filename, "a");
-            if (Sender == NULL) {
-                printf("Error opening out file");
-                exit(EXIT_FAILURE);
-            }
-            // Write the message to the out's in file
-            fprintf(Receiver, MESSAGE_FORMAT_OUT, newMessage.source, newMessage.destinataire, newMessage.sujet, newMessage.content,newMessage.month, newMessage.day,newMessage.hour,newMessage.min, newMessage.nmbre);
-            fclose(Sender);
-        }
+    if (strlen(address) >= sizeof(message.destinataire) || secure_login(address)) {
+        puts("Enter a valid recipient username.");
+        return;
+    }
+    char discovered_ip[16];
+    if (!ip && !existe_login(address)) {
+        puts("Looking for the recipient on the local network...");
+        fflush(stdout);
+        if (!discover_recipient(address, discovered_ip))
+            return;
+        ip = discovered_ip;
+    }
+    strcpy(message.destinataire, address);
+
+    do {
+        if (!prompt_message_field("Enter the subject: ", message.sujet, sizeof(message.sujet)))
+            return;
+        if (!secure_login(message.sujet))
+            break;
+        puts("Use at least 4 letters or digits in the subject.");
+    } while (1);
+
+    do {
+        if (!prompt_message_field("Enter the content: ", message.content, sizeof(message.content)))
+            return;
+        if (*message.content && secure_CONTENT(message.content) &&
+            strcspn(message.content, "\r\t") == strlen(message.content))
+            break;
+        puts("Enter a nonempty message without colons or tabs.");
+    } while (1);
+    stamp_message(&message);
+
+    if (ip && !deliver_message(ip, &message))
+        return;
+
+    lock_mailboxes();
+    int delivered = ip != NULL;
+    if (!ip && existe_login(message.destinataire)) {
+        char filename[MAX_LENGTH_FILENAME];
+        create_Filename(filename, message.destinataire);
+        delivered = append_message(filename, &message);
+    }
+    int copied = delivered && ((!ip && strcmp(login, message.destinataire) == 0) ||
+                               append_message(Filename, &message));
+    unlock_mailboxes();
+
+    if (delivered) {
+        printf(ANSI_COLOR_YELLOW " < Your Message has been sent successfully >\n" ANSI_COLOR_RESET);
+        if (!copied)
+            puts("Could not save a copy in your outbox.");
+    } else {
+        puts("Could not save the message in the recipient's inbox.");
     }
 }

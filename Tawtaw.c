@@ -7,6 +7,7 @@
 #include "level2.h"
 #include "Affichage.h"
 #include "Message.h"
+#include "Network.h"
 
 int main()
 {
@@ -18,14 +19,24 @@ int main()
     if (fichier==NULL){
         fichier=fopen("Account.txt","w");
     }
+    if (!fichier) {
+        perror("Account.txt");
+        return EXIT_FAILURE;
+    }
     fclose(fichier);
+    start_network();
     do{
         do{
             //Welcome Menue
             BANNER();
             MENU_BIENVENUE();
-            scanf("%d",&rep1);
-            fgetc(stdin);
+            int selection = scanf("%d",&rep1);
+            if (selection == EOF)
+                return 0;
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) {}
+            if (selection != 1)
+                rep1 = -1;
             END_PAGE();
             switch(rep1)
             {
@@ -59,7 +70,9 @@ int main()
                 PAGE_NOUVEAU_COMPTE();
                 create_account(&Account);
 
+                lock_mailboxes();
                 gestion_fichier(Account);
+                unlock_mailboxes();
                 printf(ANSI_COLOR_YELLOW "\n< Your account has been successfully created on the 'TAWTAW' application >\n");
                 printf(ANSI_COLOR_RESET);
                 END_PAGE();
@@ -100,7 +113,9 @@ int main()
                     END_PAGE();
                     }while(option>3 || option<0);
                     fgetc(stdin);
+                    lock_mailboxes();
                     modification(option,&Account);
+                    unlock_mailboxes();
                 }
                 break;
             case 2:
@@ -110,7 +125,10 @@ int main()
                 //verification si le compte existe
                 if(rep==1){
                     //suppression du compte 
-                    if (Supprimer_compte(Account)==1) {
+                    lock_mailboxes();
+                    int removed = Supprimer_compte(Account);
+                    unlock_mailboxes();
+                    if (removed==1) {
                         printf(ANSI_COLOR_YELLOW "< The account has been deleted. You are logged out of your TAWTAW account >\n");
                         printf(ANSI_COLOR_RESET);
                         rep=0;
@@ -124,8 +142,6 @@ int main()
             case 3 :
                 PAGE_ENVOYER_MESSAGE();
                 sendMessage(Account.login,Account.Filename);
-                printf(ANSI_COLOR_YELLOW " < Your Message has been sent successfully >\n");
-                printf(ANSI_COLOR_RESET);
                 END_PAGE();
             break;
             case 4 : 
@@ -140,7 +156,9 @@ int main()
                 fgetc(stdin);
                 if(rep2!=0){
                     PAGE_VIEW_BOX();
+                    lock_mailboxes();
                     viewbox(rep2,Account.Filename,Account.login);
+                    unlock_mailboxes();
                 }
                 END_PAGE();
             break;
@@ -155,7 +173,9 @@ int main()
                 }while(rep3>7 || rep3<0);
                 if(rep3!=0){
                     PAGE_SUPPRESSION_MESSAGE();
+                    lock_mailboxes();
                     deleteMessage(Account,rep3);
+                    unlock_mailboxes();
                 }
             break;
             default : 

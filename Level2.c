@@ -42,30 +42,21 @@ unsigned long hash(compte* Tawtaw) {
 int existe_login(char login[])
 {
     FILE *fichier;
-    char ligne[MAX_LENGTH_ACC];
-    char username[MAX_LENGTH_ACC];
-
+    char ligne[MAX_LENGTH_ACC * 2 + 1];
     fichier = fopen("Account.txt", "r");
-    if (fichier == NULL) {
-        printf("Error occurred while opening the file");
-        exit(EXIT_FAILURE);
-    }
+    if (!fichier)
+        return 0;
 
-        while (fgets(ligne, MAX_LENGTH_ACC, fichier) != NULL) {
-            int i = 0;
-            // Extract username
-            while (ligne[i] != ':' && ligne[i] != '\n') {
-                username[i] = ligne[i];
-                i++;
-            }
-            username[i] = '\0';// Null-terminate username
-
-            // Vérifier si le login est unique
-            if (strcmp(login, username) == 0) {
+    while (fgets(ligne, sizeof(ligne), fichier)) {
+        char *separator = strchr(ligne, ':');
+        if (separator) {
+            *separator = '\0';
+            if (strcmp(login, ligne) == 0) {
                 fclose(fichier);
-                return 1; // Login existant
+                return 1;
             }
         }
+    }
     fclose(fichier);
     return 0; // Unique login 
 }
@@ -82,7 +73,7 @@ int secure_login(char login[])
 
     // Check if login contains special characters including ':'
     for (int i = 0; login[i] != '\0'; i++) {
-        if (!isalnum(login[i]) || login[i] == ':') {
+        if (!isalnum((unsigned char)login[i]) || login[i] == ':') {
             return 2; // False login
         }
     }
