@@ -14,29 +14,29 @@ char *create_Filename(char chaine[],char base[]){
     strcat(chaine,".txt");
     return chaine;
 }
-void saisir_account(int b,compte *Account)
-{   
-    if(b!=2){
-    printf("Enter your login: ");
-    fgets(Account->login,MAX_LENGTH_ACC,stdin);
-    strtok(Account->login,"\n");
-    } 
-    if(b!=1){
-    printf("Enter your password: ");
-    fgets(Account->mot_de_passe,MAX_LENGTH_ACC,stdin);
-    strtok(Account->mot_de_passe,"\n");
+void saisir_account(int mode, compte *Account)
+{
+    if (mode != 2) {
+        printf("Enter your login: ");
+        if (!fgets(Account->login, MAX_LENGTH_ACC, stdin))
+            Account->login[0] = '\0';
+        Account->login[strcspn(Account->login, "\r\n")] = '\0';
+    }
+    if (mode != 1) {
+        printf("Enter your password: ");
+        if (!fgets(Account->mot_de_passe, MAX_LENGTH_ACC, stdin))
+            Account->mot_de_passe[0] = '\0';
+        Account->mot_de_passe[strcspn(Account->mot_de_passe, "\r\n")] = '\0';
     }
 }
 
 //Hash
-unsigned long hash(compte* Tawtaw) {
-    unsigned long hash = 5381;
-    int c;
-    char *mot_de_passe = Tawtaw->mot_de_passe;
-    while ((c =*mot_de_passe++)) {
-        hash = ((hash << 5) + hash) + c; // Hash * 33 + c
-    }
-    return hash;
+uint32_t hash(const compte *Tawtaw) {
+    uint32_t value = 5381;
+    const signed char *password = (const signed char *)Tawtaw->mot_de_passe;
+    while (*password)
+        value = value * UINT32_C(33) + (uint32_t)*password++;
+    return value;
 }
 //Control Input
 int existe_login(char login[])
@@ -83,24 +83,25 @@ int secure_login(char login[])
 }
 int secure_mot_de_passe(char mot_de_passe[])
 {
-    int i,u=0,l=0,s=0,n=0;
-    int len=strlen(mot_de_passe);
+    int u=0,l=0,s=0,n=0;
+    size_t len=strlen(mot_de_passe);
     if(len<8){
         return 6;
     }
-    for(i=0;i<len;i++){
-        if(mot_de_passe[i]==' ')
+    for(size_t i=0;i<len;i++){
+        unsigned char ch = (unsigned char)mot_de_passe[i];
+        if(ch==' ')
             return 1;
-        if(!isalnum(mot_de_passe[i])){
+        if(!isalnum(ch)){
             s++;
         }
-        if(isupper(mot_de_passe[i])){
+        if(isupper(ch)){
             u++;
         }
-        if(islower(mot_de_passe[i])){
+        if(islower(ch)){
             l++;
         }
-        if(isdigit(mot_de_passe[i])){
+        if(isdigit(ch)){
             n++;
         }
     }
@@ -116,24 +117,15 @@ int secure_mot_de_passe(char mot_de_passe[])
 }
 int secure_CONTENT(char content[])
 {
-    int i,special_operator=0;
-    for(i=0;i<strlen(content);i++){
-        if(content[i]==':')
-            special_operator++;
-    }
-    if(special_operator==0){
-        return 1;//Content secure
-    }else { 
-        return 0;//Content not secure
-    } 
+    return strchr(content, ':') == NULL;
 }
 
 //Verifiying the user
 int verify_password(compte *Account){
-    compte *new_Account;
+    compte new_Account;
     for(int i=1;i<4;i++){
-        saisir_account(2,new_Account);
-        if(strcmp(new_Account->mot_de_passe,Account->mot_de_passe)!=0){
+        saisir_account(2,&new_Account);
+        if(strcmp(new_Account.mot_de_passe,Account->mot_de_passe)!=0){
             printf(ANSI_COLOR_RED " !! The password is incorrect !!\n");
             printf(ANSI_COLOR_BLACK" *You have %d attempts left before being automatically disconnected.* \n",3-i);
             printf(ANSI_COLOR_RESET);

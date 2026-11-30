@@ -4,21 +4,18 @@
 #include <ctype.h>
 #include <time.h>
 #include "account.h"
-#include "level2.h"
+#include "Level2.h"
 #include "Affichage.h"
 #include "Message.h"
 #include "Network.h"
 
-int main()
+int main(void)
 {
     int rep,rep1,rep2,rep3,option;
-    compte Account,new_Account;
-    int connecté;
+    compte Account;
+    int connected;
     FILE *fichier;
-    fichier=fopen("Account.txt","r");
-    if (fichier==NULL){
-        fichier=fopen("Account.txt","w");
-    }
+    fichier=fopen("Account.txt","a");
     if (!fichier) {
         perror("Account.txt");
         return EXIT_FAILURE;
@@ -48,7 +45,8 @@ int main()
                     //page name
                     PAGE_CONNEXION();
                     //verifying if the account exists
-                    if (connecté=Connection(&Account)) {
+                    connected = Connection(&Account);
+                    if (connected) {
                         printf(ANSI_COLOR_YELLOW "< Identification successful. You are connected to your TAWTAW account >\n\n");
                         printf(ANSI_COLOR_RESET);
                     } else {
@@ -62,8 +60,9 @@ int main()
                         fgetc(stdin);
                     }
                     END_PAGE();
-                }while(connecté==0 && rep1==1);
-                create_Filename(Account.Filename,Account.login);
+                }while(connected==0 && rep1==1);
+                if (connected)
+                    create_Filename(Account.Filename,Account.login);
                 break;
             case 2 :
                 //page name
@@ -71,16 +70,24 @@ int main()
                 create_account(&Account);
 
                 lock_mailboxes();
+                if (existe_login(Account.login)) {
+                    unlock_mailboxes();
+                    puts("This login has already been taken.");
+                    break;
+                }
                 gestion_fichier(Account);
                 unlock_mailboxes();
                 printf(ANSI_COLOR_YELLOW "\n< Your account has been successfully created on the 'TAWTAW' application >\n");
                 printf(ANSI_COLOR_RESET);
                 END_PAGE();
                 break;
-                case 3:
+                case 3: {
+                    lock_mailboxes();
                     int nombre=count_message("Account.txt");
+                    unlock_mailboxes();
                     CREDITS(nombre-1);
                     break;
+                }
             default : {
                 printf(ANSI_COLOR_RED " !! Valeur incorrecte !!\n");
                 printf(ANSI_COLOR_RESET);
@@ -100,9 +107,9 @@ int main()
                 break;
             case 1:
                 rep=verify_password(&Account);
-                printf(ANSI_COLOR_YELLOW " < Your account has been verified >\n\n");
-                printf(ANSI_COLOR_RESET);
                 if(rep==1){
+                    printf(ANSI_COLOR_YELLOW " < Your account has been verified >\n\n");
+                    printf(ANSI_COLOR_RESET);
                     do{
                     MENU_MODIFICATION();
                     scanf("%d",&option);
@@ -116,6 +123,8 @@ int main()
                     lock_mailboxes();
                     modification(option,&Account);
                     unlock_mailboxes();
+                } else {
+                    rep=0;
                 }
                 break;
             case 2:
@@ -137,6 +146,8 @@ int main()
                         printf(ANSI_COLOR_RESET);
                     }
                     END_PAGE();
+                } else {
+                    rep=0;
                 }
                 break;
             case 3 :
@@ -171,6 +182,7 @@ int main()
                         printf(ANSI_COLOR_RESET);
                     }
                 }while(rep3>7 || rep3<0);
+                fgetc(stdin);
                 if(rep3!=0){
                     PAGE_SUPPRESSION_MESSAGE();
                     lock_mailboxes();

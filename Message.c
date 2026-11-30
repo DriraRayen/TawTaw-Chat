@@ -1,3 +1,6 @@
+#ifndef _WIN32
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,7 +34,6 @@ void deleteMessage(compte Account,int rep){
     lettre message;
     int existe,secure_subject;
     int a=1,n;
-    int m,j;
 
 
     inBOX=fopen(Account.Filename,"r+");
@@ -51,7 +53,6 @@ void deleteMessage(compte Account,int rep){
         
         do{
             printf("Enter the subject: ");
-            fgetc(stdin);
             fgets(subject,MAX_LENGTH_SUBJECT,stdin);
             strtok(subject,"\n");
             secure_subject=secure_login(subject);
@@ -77,7 +78,6 @@ void deleteMessage(compte Account,int rep){
         }
         break;
     case 3:
-        fgetc(stdin);
         printf("Enter the other username: ");
         if (!fgets(destinataire, sizeof(destinataire), stdin)) {
             rep = 100;
@@ -202,7 +202,7 @@ void viewbox(int rep,char Filename[],char login[]){
     FILE *inBOX;
     lettre inMessage;
     char subject[MAX_LENGTH_SUBJECT];
-    int secure_subject,existe;
+    int secure_subject;
 
     inBOX=fopen(Filename, "r");
     if (!inBOX) {
@@ -314,11 +314,18 @@ void viewbox(int rep,char Filename[],char login[]){
 void stamp_message(lettre *message)
 {
     time_t now = time(NULL);
-    struct tm *date = localtime(&now);
-    message->month = date->tm_mon + 1;
-    message->day = date->tm_mday;
-    message->hour = date->tm_hour;
-    message->min = date->tm_min;
+    struct tm date;
+#ifdef _WIN32
+    if (localtime_s(&date, &now) != 0)
+        return;
+#else
+    if (!localtime_r(&now, &date))
+        return;
+#endif
+    message->month = date.tm_mon + 1;
+    message->day = date.tm_mday;
+    message->hour = date.tm_hour;
+    message->min = date.tm_min;
 }
 
 int append_message(char filename[], lettre *message)

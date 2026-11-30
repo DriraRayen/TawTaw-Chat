@@ -2,59 +2,45 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <inttypes.h>
 #include "account.h"
 #include "Level2.h"
 #include "Message.h"
 #include "Affichage.h"
+#include "Network.h"
 
 //Connetion
 int Connection(compte *Account) 
 {
     FILE *fichier;
     char ligne[MAX_LENGTH_ACC * 2 + 1];
-    char username[MAX_LENGTH_ACC];
-    char password[MAX_LENGTH_ACC];
+    char expected_hash[sizeof("4294967295")];
+    int matched = 0;
 
     saisir_account(3,Account);
+    snprintf(expected_hash, sizeof(expected_hash), "%" PRIu32, hash(Account));
+    lock_mailboxes();
     fichier = fopen("Account.txt", "r");
     if (fichier == NULL) {
-        printf("!! Error occurred while opening the file !!");
-        exit(EXIT_FAILURE);
+        unlock_mailboxes();
+        perror("Account.txt");
+        return 0;
     }
     while (fgets(ligne, sizeof(ligne), fichier) != NULL)
     {
-        char gcc[MAX_LENGTH_ACC];
-        int j=0,i = 0;
-        // Extract username
-        while (ligne[i] != ':' && ligne[i] != '\n' && ligne[i] != '\0') 
-        {
-            username[i] = ligne[i];
-            i++;
-        }
-        username[i] = '\0'; // Null-terminate username
-
-            i++;
-
-        // Extract password
-        while (ligne[i] != '\n' && ligne[i] != '\0') 
-        {
-            password[j] = ligne[i];
-            i++;
-            j++;
-        }
-        password[j] = '\0'; // Null-terminate password
-
-        //Hash the password to confirm its identity
-        unsigned long hashedValue = hash(Account);
-        sprintf(gcc, "%lu", hashedValue);
-        // Verify the existance of the Accounts
-        if (strcmp(Account->login, username) == 0 && strcmp(gcc, password) == 0) {
-            fclose(fichier);
-            return 1; // Identification succeeded
+        char *stored_hash = strchr(ligne, ':');
+        if (!stored_hash)
+            continue;
+        *stored_hash++ = '\0';
+        stored_hash[strcspn(stored_hash, "\r\n")] = '\0';
+        if (strcmp(Account->login, ligne) == 0 && strcmp(expected_hash, stored_hash) == 0) {
+            matched = 1;
+            break;
         }
     }
     fclose(fichier);
-    return 0; // Identification failed
+    unlock_mailboxes();
+    return matched;
 }
 
 //Create
@@ -76,7 +62,7 @@ void create_account(compte* Account){
         }else if(secure==3){
             printf(ANSI_COLOR_RED " !! The login must not contain spaces !!\n");
             printf(ANSI_COLOR_RESET);
-        }else if(existe=existe_login(Account->login)){
+        }else if((existe=existe_login(Account->login))){
             printf(ANSI_COLOR_RED " !! The login must be unique !!\n");
             printf(ANSI_COLOR_RESET);
         }
@@ -156,7 +142,7 @@ void modification(int option,compte* Account){
                 }else if(secure==3){
                     printf(ANSI_COLOR_RED "\n !! The new login must not contain spaces !!\n");
                     printf(ANSI_COLOR_RESET);
-                }else if(existe=existe_login(new_Account.login)){
+                }else if((existe=existe_login(new_Account.login))){
                     printf(ANSI_COLOR_RED " !! The new login must be unique !!\n");
                     printf(ANSI_COLOR_RESET);
                     
@@ -245,9 +231,9 @@ void add_line(compte *Tawtaw)
         exit(EXIT_FAILURE);
     }
 
-    unsigned long hashedValue = hash(Tawtaw);
+    uint32_t hashedValue = hash(Tawtaw);
     char hashedString[MAX_LENGTH_ACC];
-    sprintf(hashedString, "%lu", hashedValue);
+    snprintf(hashedString, sizeof(hashedString), "%" PRIu32, hashedValue);
 
     strcpy(Account,Tawtaw->login);
     strcat(Account,":");
@@ -275,7 +261,8 @@ int gestion_fichier(compte Account)
 int supprimer_account(char login[])
 {
     FILE *fichier,*temp;
-    char ligne[MAX_LENGTH_ACC];
+    char ligne[MAX_LENGTH_ACC * 2 + 1];
+    size_t login_length = strlen(login);
 
     fichier=fopen("Account.txt","r");
     if (fichier == NULL) {
@@ -289,9 +276,11 @@ int supprimer_account(char login[])
         exit(EXIT_FAILURE);
     }
 
-    while (fgets(ligne, MAX_LENGTH_ACC, fichier) != NULL) 
+    while (fgets(ligne, sizeof(ligne), fichier) != NULL)
     {
-        if (strstr(ligne, login) == NULL) 
+        char *separator = strchr(ligne, ':');
+        if (!separator || (size_t)(separator - ligne) != login_length ||
+            strncmp(ligne, login, login_length) != 0)
             fputs(ligne, temp);
     }
     fclose(fichier);

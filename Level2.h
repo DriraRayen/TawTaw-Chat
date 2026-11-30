@@ -1,7 +1,9 @@
+#include <stdint.h>
+
 void saisir_account(int b,compte* Account);
 char *create_Filename(char chaine[],char base[]);
 
-unsigned long hash(compte *Tawtaw);
+uint32_t hash(const compte *Tawtaw);
 
 int existe_login(char login[]);
 int secure_login(char login[]);
